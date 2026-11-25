@@ -753,8 +753,10 @@ impl Scene {
                 }
             };
             // : a kind 1 crossing's du is the tangent of its world
-            // shading normal against the world ray (dv marks the crossing).
-            let du = if matches!(s.shape, Shape::StoredMesh(_)) && ctx.version == RenderAs::Bryce50 && h.dv == mesh::LIST_KIND1_DV {
+            // shading normal against the world ray (dv marks the crossing). A mesh's UV directions may give the same
+            // dv, so they are not taken for the mark.
+            let kind1 = matches!(s.shape, Shape::StoredMesh(m) if !self.stored_meshes[m].uv_directions);
+            let du = if kind1 && ctx.version == RenderAs::Bryce50 && h.dv == mesh::LIST_KIND1_DV {
                 mesh::list_tangent(shading_normal, ray.dir)
             } else {
                 h.du

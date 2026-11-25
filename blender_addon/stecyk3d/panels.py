@@ -17,7 +17,7 @@ TEXT_SETTINGS = {"exact", "mix", "converted", "grown"}
 
 # Settings whose label is not their identifier in words: `wash_grain` (the identifier old files carry) is shown as
 # "Random grain" since it covers every shading that draws from the generator (soft shadows, radius lights, wash).
-LABELS = {"wash_grain": "Random grain"}
+LABELS = {"wash_grain": "Random grain", "mesh_uv_directions": "UV bump on meshes (not Bryce's)"}
 
 
 def human(key):
@@ -252,7 +252,7 @@ RENDER_TOP = ("program", "cores", "antialias")
 # The settings the earlier add-on had for its helper programs and data folders (keep_description, renderer, reader,
 # terrain_tool, data_folder, presets_tool) still exist as properties so old files load, but nothing reads them, so the
 # panel does not offer them.
-RENDER_REST = ("depth", "preview", "progressive", "live_order", "wash_grain", "viewport_quality", "viewport_pixel_size", "units", "exact_png",
+RENDER_REST = ("depth", "preview", "mesh_uv_directions", "progressive", "live_order", "wash_grain", "viewport_quality", "viewport_pixel_size", "units", "exact_png",
                "presets_folder")
 
 

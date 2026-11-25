@@ -97,6 +97,8 @@ pub struct Described {
     /// The version named is 5.5, rendered with 5.0's rules (`version`) and 5.5's moon disc
     /// (`OpenChoices::five_five`).
     pub five_five: bool,
+    /// `render.mesh_uv_directions` is true: meshes take their UV directions (`OpenChoices::uv_directions`).
+    pub uv_directions: bool,
 }
 
 impl Described {
@@ -106,6 +108,7 @@ impl Described {
             no_preview: self.no_preview,
             ignore_structure_code: self.ignore_structure_code,
             five_five: self.five_five,
+            uv_directions: self.uv_directions,
             ..base
         }
     }
@@ -2068,6 +2071,7 @@ pub fn describe_value(v: &Value, tables: &Tables<'_>) -> Rd<Described> {
         no_preview,
         ignore_structure_code: version == RenderAs::Bryce50,
         five_five: program.is_five_five(),
+        uv_directions: matches!(member(render, "mesh_uv_directions"), Some(Value::Bool(true))),
     })
 }
 
@@ -2741,6 +2745,24 @@ mod tests {
         let three = describe(&text("").replace("\"5.0\"", "\"3.0\"")).unwrap();
         let out = crate::scene_export::settings_json(&three.scene).write();
         assert!(out.contains("antialias") && !out.contains("ray_depth"), "{out}");
+    }
+
+    // `render.mesh_uv_directions` (not Bryce's) reaches the render's choices only when it is true
+    #[test]
+    fn mesh_uv_directions_is_taken_only_when_true() {
+        let text = |render: &str| {
+            format!(
+                "{{\"size\": [8, 6], \"render\": {{\"version\": \"3.0\", \"units\": 1.0{render}}}, \"sky\": {{}}, \
+                 \"sun\": {{\"direction\": [0.3, 0.6, -0.7], \"colour\": [1, 1, 1]}}, \
+                 \"camera\": {{\"position\": [0, 0, -10], \"forward\": [0, 0, 1], \"up\": [0, 1, 0], \"frame_angle\": 1.0}}, \
+                 \"objects\": []}}"
+            )
+        };
+        let on = describe(&text(", \"mesh_uv_directions\": true")).unwrap();
+        assert!(on.choices(OpenChoices::default()).uv_directions);
+        for off in ["", ", \"mesh_uv_directions\": false"] {
+            assert!(!describe(&text(off)).unwrap().choices(OpenChoices::default()).uv_directions, "{off}");
+        }
     }
 
     // : the sun lamp's colour is the light part's, apart from the sun's own colour (the wash reads it)

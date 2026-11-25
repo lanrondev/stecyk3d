@@ -43,6 +43,7 @@ The renderer imitates three programs: 3.0, 3.1 and 5.0. The Render tab's **Progr
 | Antialias | 0, 1, 2 or 4, as in the Bryce render dialog; for 5.0, 2 shows *Super rays* and 4 *Premium rays*. |
 | Bryce 5 box | Program 5.0 only: the switches and settings listed under [The Render tab's Bryce 5 box](#the-render-tabs-bryce-5-box). |
 | Depth, Preview | Ray depth (reflections and transmissions); whether the program's quick preview pass runs before the frame (off by default). |
+| UV bump on meshes | **Not Bryce's**, off by default. Bryce gives a mesh's triangles no texture directions that follow their UVs, so a picture bump with the default (Parametric) mapping does nothing on a mesh as 3.0, tips a floor's normal over as 3.1 and runs one way only as 5.0. On, each UV-mapped triangle takes the directions its UVs grow in, as Bryce's own primitives do, and the bump shows. A positive bump makes the picture's light alpha look sunken; a negative one raises it. |
 | Progressive, Live order, Random grain | The live picture (above). |
 | Viewport quality, Viewport pixel size | The Rendered viewport (above). |
 | Units | The scale between Blender units and Bryce units (1 = the same). |

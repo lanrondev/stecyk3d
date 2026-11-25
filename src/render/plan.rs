@@ -434,6 +434,9 @@ pub struct OpenChoices {
     /// the differences the comparison of the two programs found: its sky draws the moon's disc,
     /// and takes the moon's phase, at half 5.0's angle (`sky::sky_colours`).
     pub five_five: bool,
+    /// Not Bryce's: a mesh's triangles with corner coordinates take their UV directions as du and dv
+    /// (`StoredMesh::uv_directions`; the description's `mesh_uv_directions`).
+    pub uv_directions: bool,
 }
 
 /// Whether a frame whose shading draws may be shared out over cores with a place of its own in
@@ -921,6 +924,7 @@ pub fn geometry_scene(scene: &Scene, choices: &OpenChoices, version: RenderAs) -
                 if mesh.faces.len() > BIG_MESH {
                     mesh.fast = Some(geometry::Fast::of(&mesh.points, &mesh.faces)); // (Speed on mesh scenes)
                 }
+                mesh.uv_directions = choices.uv_directions;
                 if let Some(e) = &o.world_open {
                     return Err(refused("AN-1.9", format!("object {i} (\"{}\"): {e}", name_of(scene, i))));
                 }
@@ -1067,6 +1071,7 @@ pub fn geometry_scene(scene: &Scene, choices: &OpenChoices, version: RenderAs) -
                     let mut mesh = geometry::StoredMesh::from_resource(&scene.mesh_resources[k])
                         .map_err(|_| RenderError::OpenObject { object: m, name: name_of(scene, m), item: open::MESH_DRAWING })?;
                     mesh.solid_in_group = o.placement.as_ref().is_some_and(|p| p.second_flags & MESH_SOLID_BIT != 0);
+                    mesh.uv_directions = choices.uv_directions;
                     stored_meshes.push(mesh);
                     geometry::Shape::StoredMesh(stored_meshes.len() - 1)
                 }

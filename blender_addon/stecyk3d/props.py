@@ -57,6 +57,9 @@ RENDER = [
     ("glow_strength", "float", None), ("glow_tint", "colour", None), ("flare", "bool", None),
     ("flare_strength", "float", None), ("jpeg", "bool", None), ("jpeg_quality", "int", None),
     ("palette", "bool", None), ("palette_colours", "int", None),
+    # Not Bryce's either, off by default: meshes take their UV directions, so a Parametric picture bump shows on
+    # them (convert.render_request writes it only when on, so every other description stays as it was).
+    ("mesh_uv_directions", "bool", None),
 ]
 SKY = [
     ("flags", "word", None), ("cloud_height", "float", None), ("cumulus_color", "colour", None),

@@ -29,6 +29,7 @@ fn sheet(z0: f64) -> StoredMesh {
         bounds: [-1.02, -1.02, z0 - 0.001, 1.02, 1.02, z0 + 0.001],
         solid_in_group: false,
         fast: None,
+        uv_directions: false,
     }
 }
 

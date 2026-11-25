@@ -317,6 +317,7 @@ fn shape_mesh(number: usize, s: &LeafShape, first: &LeafShape) -> Result<(Stored
         bounds: [own.min[0], own.min[1], own.min[2], own.max[0], own.max[1], own.max[2]],
         solid_in_group: false,
         fast: None,
+        uv_directions: false, // Bryce's own leaves keep Bryce's directions
     };
     Ok((mesh, own))
 }

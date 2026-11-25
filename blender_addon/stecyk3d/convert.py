@@ -56,6 +56,8 @@ def render_request(bryce_render, scene_flags, camera_focus=None):
         # walk the expected row's fields, so an added field keeps every vector.
         "switches": flags,
     }
+    if r.get("mesh_uv_directions", False):
+        out["mesh_uv_directions"] = True
     if five and antialias == PREMIUM and flags & DEPTH_OF_FIELD_BIT:
         u = single(r.get("units", 1.0))
         focus = r.get("focus", "CAMERA")

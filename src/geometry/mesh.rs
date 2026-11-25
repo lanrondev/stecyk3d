@@ -80,6 +80,10 @@ pub struct StoredMesh {
     /// normals or coordinates); `None` scans every triangle as the documents' meshes do.
     /// (the description's meshes)
     pub fast: Option<Fast>,
+    /// A triangle with corner coordinates takes its UV directions as du and dv (`uv_directions`) instead of the
+    /// version's: not Bryce's (the description's `mesh_uv_directions`), so that a picture bump mapped Parametric
+    /// tilts the normal along both texture axes, where as 3.0 it does nothing and as 3.1 and 5.0 it tips a floor's.
+    pub uv_directions: bool,
 }
 
 /// The triangles as corners and their tree: the nearest triangle is found through the tree, then met once more by
@@ -175,6 +179,7 @@ impl StoredMesh {
             bounds: r.bounds,
             solid_in_group: false,
             fast: None,
+            uv_directions: false,
         })
     }
 }
@@ -465,6 +470,7 @@ fn finish_hit(mesh: &StoredMesh, k: usize, met: &Met, world_dir: Vec3, version: 
             let v = orders.v.sum(c[0][1] * w0, c[1][1] * w1, c[2][1] * w2);
             hit.uv = [u, 1.0 - v];
             (hit.du, hit.dv) = match version {
+                _ if mesh.uv_directions => uv_directions(face.points.map(|k| mesh.points[k]), c),
                 RenderAs::Bryce30 => ([0.0; 3], [0.0; 3]),
                 RenderAs::Bryce31 | RenderAs::Bryce50 => {
                     // The shading normal of the tangent: for a triangle with corner coordinates
@@ -519,7 +525,7 @@ pub fn mesh_list(
         // Step 2: no lo and no hi, a negative t counts.
         let Some(m) = meet(mesh, face, r, line, tol, &orders) else { continue };
         let mut hit = finish_hit(mesh, k, &m, world_dir, version, &orders);
-        if face.corner_coords() {
+        if face.corner_coords() && !mesh.uv_directions {
             // : a kind 1 crossing has zero du and dv as 3.0 and 3.1; as 5.0 dv
             // is (0, -1, 0) and du is formed from the crossing's world shading normal where the
             // crossing is carried (`list_tangent`, applied by the scene's `finish`).
@@ -573,6 +579,24 @@ fn tangents(m: Vec3, world_dir: Vec3, version: RenderAs) -> (Vec3, Vec3) {
     (du, [0.0, -1.0, 0.0])
 }
 
+/// du and dv of a triangle with corners `p` and coordinates `c` (`StoredMesh::uv_directions`, not Bryce's): the
+/// directions in which the hit's u and v grow across the triangle, dv negated since the hit's v is 1 - v. The
+/// mapping brings each to unit length, so their lengths are not kept. A triangle whose coordinates have no area
+/// has no direction for either: zero, as 3.0 gives every triangle.
+fn uv_directions(p: [Vec3; 3], c: [[f64; 2]; 3]) -> (Vec3, Vec3) {
+    let e1: Vec3 = std::array::from_fn(|j| p[1][j] - p[0][j]);
+    let e2: Vec3 = std::array::from_fn(|j| p[2][j] - p[0][j]);
+    let (u1, v1) = (c[1][0] - c[0][0], c[1][1] - c[0][1]);
+    let (u2, v2) = (c[2][0] - c[0][0], c[2][1] - c[0][1]);
+    let det = u1 * v2 - u2 * v1;
+    if det == 0.0 || !det.is_finite() {
+        return ([0.0; 3], [0.0; 3]);
+    }
+    let du = std::array::from_fn(|j| (e1[j] * v2 - e2[j] * v1) / det);
+    let dv = std::array::from_fn(|j| -(e2[j] * u1 - e1[j] * u2) / det);
+    (du, dv)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -613,5 +637,18 @@ mod tests {
         // g = -1: n kept (0, 0, 1); du = (-(0 - 1), -0, -(0 - 0)) = (1, -0, -0)
         let du = list_tangent([0.0, 0.0, 1.0], [0.0, 0.0, -1.0]);
         assert_eq!(du.map(f64::to_bits), [1.0f64.to_bits(), (-0.0f64).to_bits(), (-0.0f64).to_bits()]);
+    }
+
+    /// A floor triangle (y up) whose u grows along x and v along z, at two coordinates a metre: du is +x, and dv is
+    /// -z since the hit's v is 1 - v. Coordinates with no area give no directions.
+    #[test]
+    fn uv_directions_follow_the_coordinates() {
+        let p = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
+        let (du, dv) = uv_directions(p, [[0.0, 0.0], [2.0, 0.0], [0.0, 2.0]]);
+        assert_eq!((du, dv), ([0.5, 0.0, 0.0], [-0.0, -0.0, -0.5]));
+        // the same triangle with u along z and v along x: the directions swap
+        let (du, dv) = uv_directions(p, [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0]]);
+        assert_eq!((du, dv), ([0.0, 0.0, 1.0], [-1.0, -0.0, -0.0]));
+        assert_eq!(uv_directions(p, [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]]), ([0.0; 3], [0.0; 3]));
     }
 }
